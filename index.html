@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TradeLog — Trading Journal & PnL</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            surface: '#0b0f19',
+            card: '#111827',
+            border: '#1f2937'
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-surface text-slate-100 min-h-screen antialiased">
+  <div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border pb-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-white">TradeLog</h1>
+        <p class="text-sm text-slate-400">Trading journal, thesis notes, and interactive PnL breakdown</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="openModalBtn" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition">
+          + Log Trade
+        </button>
+        <button id="resetDemoBtn" class="px-3 py-2 rounded-lg bg-card hover:bg-slate-800 border border-border text-slate-300 text-sm transition">
+          Reset Sample
+        </button>
+      </div>
+    </header>
+
+    <!-- KPI Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-card border border-border rounded-xl p-4">
+        <div class="text-xs uppercase tracking-wider text-slate-400">Net PnL</div>
+        <div id="kpiPnl" class="text-2xl font-bold mt-1 text-emerald-400">$0.00</div>
+      </div>
+      <div class="bg-card border border-border rounded-xl p-4">
+        <div class="text-xs uppercase tracking-wider text-slate-400">Win Rate</div>
+        <div id="kpiWinRate" class="text-2xl font-bold mt-1 text-white">0%</div>
+      </div>
+      <div class="bg-card border border-border rounded-xl p-4">
+        <div class="text-xs uppercase tracking-wider text-slate-400">Total Trades</div>
+        <div id="kpiCount" class="text-2xl font-bold mt-1 text-white">0</div>
+      </div>
+      <div class="bg-card border border-border rounded-xl p-4">
+        <div class="text-xs uppercase tracking-wider text-slate-400">Avg Trade</div>
+        <div id="kpiAvg" class="text-2xl font-bold mt-1 text-slate-200">$0.00</div>
+      </div>
+    </section>
+
+    <!-- Chart Section -->
+    <section class="bg-card border border-border rounded-xl p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold text-white">PnL Performance</h2>
+          <p class="text-xs text-slate-400">Grouped by day, week, or month (stored locally in Safari)</p>
+        </div>
+        <div class="inline-flex rounded-lg bg-surface p-1 border border-border">
+          <button data-range="day" class="range-btn px-3 py-1.5 rounded-md text-xs font-medium bg-slate-800 text-white">Day</button>
+          <button data-range="week" class="range-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-400 hover:text-white">Week</button>
+          <button data-range="month" class="range-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-400 hover:text-white">Month</button>
+        </div>
+      </div>
+      <div class="h-64 sm:h-72">
+        <canvas id="pnlChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Trades Table -->
+    <section class="bg-card border border-border rounded-xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-border flex items-center justify-between">
+        <h2 class="text-base font-semibold text-white">Logged Trades & Theses</h2>
+        <span id="storageBadge" class="text-xs text-slate-400">localStorage active</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-surface/60 text-slate-400 text-xs uppercase">
+            <tr>
+              <th class="py-3 px-4">Date</th>
+              <th class="py-3 px-4">Symbol</th>
+              <th class="py-3 px-4">Side</th>
+              <th class="py-3 px-4">PnL</th>
+              <th class="py-3 px-4">Thesis ("Why I took it")</th>
+              <th class="py-3 px-4 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="tradeTableBody" class="divide-y divide-border"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Log Trade Modal -->
+  <div id="tradeModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
+    <div class="bg-card border border-border rounded-2xl w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-semibold text-white">Log Trade</h3>
+        <button id="closeModalBtn" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="tradeForm" class="space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Date</label>
+            <input type="date" id="tradeDate" required class="w-full rounded-lg bg-surface border border-border px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Symbol</label>
+            <input type="text" id="tradeSymbol" placeholder="NQ / AAPL" required class="w-full rounded-lg bg-surface border border-border px-3 py-2 text-sm text-white uppercase" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Side</label>
+            <select id="tradeSide" class="w-full rounded-lg bg-surface border border-border px-3 py-2 text-sm text-white">
+              <option value="Long">Long</option>
+              <option value="Short">Short</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">PnL ($)</label>
+            <input type="number" step="0.01" id="tradePnl" placeholder="250.00" required class="w-full rounded-lg bg-surface border border-border px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Thesis / Setup Notes</label>
+          <textarea id="tradeThesis" rows="3" placeholder="Breakout above VWAP with volume confirmation..." class="w-full rounded-lg bg-surface border border-border px-3 py-2 text-sm text-white"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelModalBtn" class="px-4 py-2 rounded-lg bg-surface border border-border text-sm text-slate-300">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm">Save Trade</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'tradelog_entries_v1';
+    const SAMPLE_TRADES = [
+      { id: crypto.randomUUID(), date: '2026-12-14', symbol: 'SPY', side: 'Long', pnl: 320, thesis: 'Opening range reclaim with strong breadth.' },
+      { id: crypto.randomUUID(), date: '2026-12-15', symbol: 'NVDA', side: 'Short', pnl: -140, thesis: 'Failed resistance retest; stopped out cleanly.' },
+      { id: crypto.randomUUID(), date: '2026-12-17', symbol: 'QQQ', side: 'Long', pnl: 510, thesis: 'Higher low above prior session VWAP.' },
+      { id: crypto.randomUUID(), date: '2026-12-18', symbol: 'TSLA', side: 'Long', pnl: 190, thesis: 'Trend continuation after consolidation.' }
+    ];
+
+    let trades = loadTrades();
+    let currentRange = 'day';
+    let chart;
+
+    function loadTrades() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [...SAMPLE_TRADES];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [...SAMPLE_TRADES];
+      } catch {
+        return [...SAMPLE_TRADES];
+      }
+    }
+
+    function saveTrades() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(trades));
+    }
+
+    function formatMoney(val) {
+      const sign = val < 0 ? '-' : '';
+      return `${sign}$${Math.abs(val).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function getBucketKey(dateStr, range) {
+      const d = new Date(dateStr + 'T00:00:00');
+      if (range === 'month') {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      }
+      if (range === 'week') {
+        const copy = new Date(d);
+        const day = copy.getDay();
+        const diff = copy.getDate() - day + (day === 0 ? -6 : 1);
+        copy.setDate(diff);
+        return copy.toISOString().slice(0, 10);
+      }
+      return dateStr;
+    }
+
+    function renderKPIs() {
+      const totalPnl = trades.reduce((sum, t) => sum + Number(t.pnl || 0), 0);
+      const wins = trades.filter(t => Number(t.pnl) > 0).length;
+      const winRate = trades.length ? Math.round((wins / trades.length) * 100) : 0;
+      const avg = trades.length ? totalPnl / trades.length : 0;
+
+      const pnlEl = document.getElementById('kpiPnl');
+      pnlEl.textContent = formatMoney(totalPnl);
+      pnlEl.className = `text-2xl font-bold mt-1 ${totalPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      document.getElementById('kpiWinRate').textContent = `${winRate}%`;
+      document.getElementById('kpiCount').textContent = String(trades.length);
+
+      const avgEl = document.getElementById('kpiAvg');
+      avgEl.textContent = formatMoney(avg);
+      avgEl.className = `text-2xl font-bold mt-1 ${avg >= 0 ? 'text-emerald-300' : 'text-rose-300'}`;
+    }
+
+    function renderChart() {
+      const grouped = new Map();
+      const sorted = [...trades].sort((a, b) => a.date.localeCompare(b.date));
+      for (const t of sorted) {
+        const key = getBucketKey(t.date, currentRange);
+        grouped.set(key, (grouped.get(key) || 0) + Number(t.pnl || 0));
+      }
+
+      const labels = [...grouped.keys()];
+      const values = [...grouped.values()];
+      const colors = values.map(v => v >= 0 ? 'rgba(16, 185, 129, 0.8)' : 'rgba(244, 63, 94, 0.8)');
+
+      const ctx = document.getElementById('pnlChart').getContext('2d');
+      if (chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: `PnL (${currentRange})`,
+            data: values,
+            backgroundColor: colors,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } },
+            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } }
+          }
+        }
+      });
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('tradeTableBody');
+      const sorted = [...trades].sort((a, b) => b.date.localeCompare(a.date));
+      if (!sorted.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-6 px-4 text-center text-slate-400">No trades logged yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = sorted.map(t => {
+        const positive = Number(t.pnl) >= 0;
+        return `
+          <tr class="hover:bg-surface/40">
+            <td class="py-3 px-4 whitespace-nowrap text-slate-300">${t.date}</td>
+            <td class="py-3 px-4 font-semibold text-white">${escapeHtml(t.symbol)}</td>
+            <td class="py-3 px-4 text-slate-300">${escapeHtml(t.side)}</td>
+            <td class="py-3 px-4 font-semibold ${positive ? 'text-emerald-400' : 'text-rose-400'}">${formatMoney(Number(t.pnl))}</td>
+            <td class="py-3 px-4 text-slate-300 max-w-md">${escapeHtml(t.thesis || '')}</td>
+            <td class="py-3 px-4 text-right">
+              <button onclick="deleteTrade('${t.id}')" class="text-xs text-rose-400 hover:text-rose-300">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function deleteTrade(id) {
+      trades = trades.filter(t => t.id !== id);
+      saveTrades();
+      renderAll();
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderChart();
+      renderTable();
+    }
+
+    // Modal controls
+    const modal = document.getElementById('tradeModal');
+    const openModal = () => {
+      document.getElementById('tradeDate').value = new Date().toISOString().slice(0, 10);
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+    const closeModal = () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    document.getElementById('openModalBtn').addEventListener('click', openModal);
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+
+    document.getElementById('tradeForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      trades.push({
+        id: crypto.randomUUID(),
+        date: document.getElementById('tradeDate').value,
+        symbol: document.getElementById('tradeSymbol').value.trim().toUpperCase(),
+        side: document.getElementById('tradeSide').value,
+        pnl: Number(document.getElementById('tradePnl').value),
+        thesis: document.getElementById('tradeThesis').value.trim()
+      });
+      saveTrades();
+      renderAll();
+      e.target.reset();
+      closeModal();
+    });
+
+    document.getElementById('resetDemoBtn').addEventListener('click', () => {
+      trades = [...SAMPLE_TRADES];
+      saveTrades();
+      renderAll();
+    });
+
+    document.querySelectorAll('.range-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentRange = btn.dataset.range;
+        document.querySelectorAll('.range-btn').forEach(b => {
+          b.className = 'range-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-400 hover:text-white';
+        });
+        btn.className = 'range-btn px-3 py-1.5 rounded-md text-xs font-medium bg-slate-800 text-white';
+        renderChart();
+      });
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
