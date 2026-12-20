@@ -131,3 +131,375 @@
               <option value="Short">Short</option>
             </select>
           </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">PnL ($)</label>
+            <input type="number" step="0.01" id="tradePnl" placeholder="250.00" required class="w-full rounded-lg bg-surface border border-border px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Thesis / Setup Notes</label>
+          <textarea id="tradeThesis" rows="3" placeholder="Breakout above VWAP with volume confirmation..." class="w-full rounded-lg bg-surface border border-border px-3 py-2 text-sm text-white"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelModalBtn" class="px-4 py-2 rounded-lg bg-surface border border-border text-sm text-slate-300">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm">Save Trade</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'tradelog_entries_v1';
+    const SAMPLE_TRADES = [
+      { id: crypto.randomUUID(), date: '2026-12-14', symbol: 'SPY', side: 'Long', pnl: 320, thesis: 'Opening range reclaim with strong breadth.' },
+      { id: crypto.randomUUID(), date: '2026-12-15', symbol: 'NVDA', side: 'Short', pnl: -140, thesis: 'Failed resistance retest; stopped out cleanly.' },
+      { id: crypto.randomUUID(), date: '2026-12-17', symbol: 'QQQ', side: 'Long', pnl: 510, thesis: 'Higher low above prior session VWAP.' },
+      { id: crypto.randomUUID(), date: '2026-12-18', symbol: 'TSLA', side: 'Long', pnl: 190, thesis: 'Trend continuation after consolidation.' }
+    ];
+
+    let trades = loadTrades();
+    let currentRange = 'day';
+    let chart;
+
+    function loadTrades() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [...SAMPLE_TRADES];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [...SAMPLE_TRADES];
+      } catch {
+        return [...SAMPLE_TRADES];
+      }
+    }
+
+    function saveTrades() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(trades));
+    }
+
+    function formatMoney(val) {
+      const sign = val < 0 ? '-' : '';
+      return `${sign}$${Math.abs(val).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function getBucketKey(dateStr, range) {
+      const d = new Date(dateStr + 'T00:00:00');
+      if (range === 'month') {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      }
+      if (range === 'week') {
+        const copy = new Date(d);
+        const day = copy.getDay();
+        const diff = copy.getDate() - day + (day === 0 ? -6 : 1);
+        copy.setDate(diff);
+        return copy.toISOString().slice(0, 10);
+      }
+      return dateStr;
+    }
+
+    function renderKPIs() {
+      const totalPnl = trades.reduce((sum, t) => sum + Number(t.pnl || 0), 0);
+      const wins = trades.filter(t => Number(t.pnl) > 0).length;
+      const winRate = trades.length ? Math.round((wins / trades.length) * 100) : 0;
+      const avg = trades.length ? totalPnl / trades.length : 0;
+
+      const pnlEl = document.getElementById('kpiPnl');
+      pnlEl.textContent = formatMoney(totalPnl);
+      pnlEl.className = `text-2xl font-bold mt-1 ${totalPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      document.getElementById('kpiWinRate').textContent = `${winRate}%`;
+      document.getElementById('kpiCount').textContent = String(trades.length);
+
+      const avgEl = document.getElementById('kpiAvg');
+      avgEl.textContent = formatMoney(avg);
+      avgEl.className = `text-2xl font-bold mt-1 ${avg >= 0 ? 'text-emerald-300' : 'text-rose-300'}`;
+    }
+
+    function renderChart() {
+      const grouped = new Map();
+      const sorted = [...trades].sort((a, b) => a.date.localeCompare(b.date));
+      for (const t of sorted) {
+        const key = getBucketKey(t.date, currentRange);
+        grouped.set(key, (grouped.get(key) || 0) + Number(t.pnl || 0));
+      }
+
+      const labels = [...grouped.keys()];
+      const values = [...grouped.values()];
+      const colors = values.map(v => v >= 0 ? 'rgba(16, 185, 129, 0.8)' : 'rgba(244, 63, 94, 0.8)');
+
+      const ctx = document.getElementById('pnlChart').getContext('2d');
+      if (chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: `PnL (${currentRange})`,
+            data: values,
+            backgroundColor: colors,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } },
+            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } }
+          }
+        }
+      });
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('tradeTableBody');
+      const sorted = [...trades].sort((a, b) => b.date.localeCompare(a.date));
+      if (!sorted.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-6 px-4 text-center text-slate-400">No trades logged yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = sorted.map(t => {
+        const positive = Number(t.pnl) >= 0;
+        return `
+          <tr class="hover:bg-surface/40">
+            <td class="py-3 px-4 whitespace-nowrap text-slate-300">${t.date}</td>
+            <td class="py-3 px-4 font-semibold text-white">${escapeHtml(t.symbol)}</td>
+            <td class="py-3 px-4 text-slate-300">${escapeHtml(t.side)}</td>
+            <td class="py-3 px-4 font-semibold ${positive ? 'text-emerald-400' : 'text-rose-400'}">${formatMoney(Number(t.pnl))}</td>
+            <td class="py-3 px-4 text-slate-300 max-w-md">${escapeHtml(t.thesis || '')}</td>
+            <td class="py-3 px-4 text-right">
+              <button onclick="deleteTrade('${t.id}')" class="text-xs text-rose-400 hover:text-rose-300">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function deleteTrade(id) {
+      trades = trades.filter(t => t.id !== id);
+      saveTrades();
+      renderAll();
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderChart();
+      renderTable();
+    }
+
+    // --- Robinhood CSV Round-Trip Matcher (FIFO) ---
+    function parseCsvLine(line) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"' && line[i + 1] === '"') { current += '"'; i++; }
+        else if (ch === '"') { inQuotes = !inQuotes; }
+        else if (ch === ',' && !inQuotes) { result.push(current.trim()); current = ''; }
+        else { current += ch; }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function parseMoney(str) {
+      if (!str) return 0;
+      const cleaned = str.replace(/[$,\s]/g, '');
+      if (cleaned.startsWith('(') && cleaned.endsWith(')')) {
+        return -parseFloat(cleaned.slice(1, -1)) || 0;
+      }
+      return parseFloat(cleaned) || 0;
+    }
+
+    function toIsoDate(str) {
+      const d = new Date(str);
+      return isNaN(d.getTime()) ? new Date().toISOString().slice(0, 10) : d.toISOString().slice(0, 10);
+    }
+
+    document.getElementById('importCsvBtn').addEventListener('click', () => {
+      document.getElementById('csvFileInput').click();
+    });
+
+    document.getElementById('csvFileInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const lines = String(ev.target.result || '').split(/\r?\n/).filter(l => l.trim());
+        if (lines.length < 2) return alert('CSV file looks empty.');
+
+        const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+        const idx = (names) => headers.findIndex(h => names.some(n => h.includes(n)));
+
+        const iDate = idx(['activity date', 'date']);
+        const iSymbol = idx(['instrument', 'symbol', 'ticker']);
+        const iCode = idx(['trans code', 'side', 'action', 'type']);
+        const iQty = idx(['quantity', 'qty', 'shares']);
+        const iPrice = idx(['price']);
+        const iAmt = idx(['amount', 'pnl']);
+        const iDesc = idx(['description', 'notes']);
+
+        const rawEvents = [];
+        for (let r = 1; r < lines.length; r++) {
+          const cols = parseCsvLine(lines[r]);
+          const code = (cols[iCode] || '').toUpperCase().trim();
+          const symbol = (cols[iSymbol] || '').toUpperCase().trim();
+          if (!symbol) continue;
+
+          if (!['BUY', 'SELL', 'BTO', 'STC', 'STO', 'BTC'].includes(code)) continue;
+
+          const date = toIsoDate(cols[iDate]);
+          const desc = (cols[iDesc] || '').trim();
+          const qty = Math.abs(parseFloat(String(cols[iQty] || '0').replace(/,/g, ''))) || 0;
+          if (qty === 0) continue;
+
+          const rawAmt = parseMoney(cols[iAmt]);
+          const unitPrice = iPrice >= 0 && cols[iPrice]
+            ? Math.abs(parseMoney(cols[iPrice]))
+            : Math.abs(rawAmt / qty);
+
+          // Derive exact cash flow per unit (handles options 100x multipliers automatically)
+          const totalCash = rawAmt !== 0 ? Math.abs(rawAmt) : unitPrice * qty;
+          const cashPerUnit = totalCash / qty;
+
+          // Group options separately by their contract description if available
+          const key = (code === 'BTO' || code === 'STC' || code === 'STO' || code === 'BTC') && desc
+            ? `${symbol} | ${desc}`
+            : symbol;
+
+          rawEvents.push({ key, symbol, date, code, qty, cashPerUnit, desc, origIdx: r });
+        }
+
+        // Sort chronologically (oldest first) for accurate FIFO matching
+        rawEvents.sort((a, b) => a.date.localeCompare(b.date) || b.origIdx - a.origIdx);
+
+        const openLots = new Map(); // key -> array of { date, qty, cashPerUnit, isLong }
+        let matchedCount = 0;
+
+        for (const ev of rawEvents) {
+          const isOpenLong = ev.code === 'BUY' || ev.code === 'BTO';
+          const isCloseLong = ev.code === 'SELL' || ev.code === 'STC';
+          const isOpenShort = ev.code === 'STO';
+          const isCloseShort = ev.code === 'BTC';
+
+          if (!openLots.has(ev.key)) openLots.set(ev.key, []);
+          const queue = openLots.get(ev.key);
+
+          if (isOpenLong || isOpenShort) {
+            queue.push({ date: ev.date, qty: ev.qty, cashPerUnit: ev.cashPerUnit, isLong: isOpenLong });
+          } else if (isCloseLong || isCloseShort) {
+            let remaining = ev.qty;
+            let tradePnl = 0;
+            let matchedQty = 0;
+            let firstOpenDate = ev.date;
+
+            while (remaining > 0.00001 && queue.length > 0) {
+              const lot = queue[0];
+              if (matchedQty === 0) firstOpenDate = lot.date;
+              const fill = Math.min(remaining, lot.qty);
+
+              if (lot.isLong) {
+                // Long PnL: (Exit Cash - Entry Cash)
+                tradePnl += (ev.cashPerUnit - lot.cashPerUnit) * fill;
+              } else {
+                // Short PnL: (Entry Cash - Exit Cash)
+                tradePnl += (lot.cashPerUnit - ev.cashPerUnit) * fill;
+              }
+
+              lot.qty -= fill;
+              remaining -= fill;
+              matchedQty += fill;
+              if (lot.qty <= 0.00001) queue.shift();
+            }
+
+            if (matchedQty > 0) {
+              const qtyLabel = Number.isInteger(matchedQty) ? matchedQty : matchedQty.toFixed(4);
+              const detail = ev.desc ? `${ev.desc} • ` : '';
+              trades.push({
+                id: crypto.randomUUID(),
+                date: ev.date,
+                symbol: ev.symbol,
+                side: isCloseShort ? 'Short' : 'Long',
+                pnl: Math.round(tradePnl * 100) / 100,
+                thesis: `${detail}Matched ${qtyLabel} unit(s) (${firstOpenDate} → ${ev.date})`
+              });
+              matchedCount++;
+            }
+          }
+        }
+
+        let openLotsCount = 0;
+        for (const q of openLots.values()) {
+          if (q.length > 0) openLotsCount += q.length;
+        }
+
+        saveTrades();
+        renderAll();
+        e.target.value = '';
+        alert(`Imported ${matchedCount} closed round-trip trade(s). (${openLotsCount} open lot(s) left unmatched.)`);
+      };
+      reader.readAsText(file);
+    });
+
+    // Modal controls
+    const modal = document.getElementById('tradeModal');
+    const openModal = () => {
+      document.getElementById('tradeDate').value = new Date().toISOString().slice(0, 10);
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+    const closeModal = () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    document.getElementById('openModalBtn').addEventListener('click', openModal);
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+
+    document.getElementById('tradeForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      trades.push({
+        id: crypto.randomUUID(),
+        date: document.getElementById('tradeDate').value,
+        symbol: document.getElementById('tradeSymbol').value.trim().toUpperCase(),
+        side: document.getElementById('tradeSide').value,
+        pnl: Number(document.getElementById('tradePnl').value),
+        thesis: document.getElementById('tradeThesis').value.trim()
+      });
+      saveTrades();
+      renderAll();
+      e.target.reset();
+      closeModal();
+    });
+
+    document.getElementById('resetDemoBtn').addEventListener('click', () => {
+      trades = [...SAMPLE_TRADES];
+      saveTrades();
+      renderAll();
+    });
+
+    document.querySelectorAll('.range-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentRange = btn.dataset.range;
+        document.querySelectorAll('.range-btn').forEach(b => {
+          b.className = 'range-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-400 hover:text-white';
+        });
+        btn.className = 'range-btn px-3 py-1.5 rounded-md text-xs font-medium bg-slate-800 text-white';
+        renderChart();
+      });
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
