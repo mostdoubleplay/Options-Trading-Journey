@@ -2,147 +2,227 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TradeLog — Trading Journal & PnL</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Account details — TradeLog</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
           colors: {
-            surface: '#0b0f19',
-            card: '#111827',
-            border: '#1f2937'
+            bg: '#090b0c',
+            card: '#111415',
+            surface: '#161a1c',
+            line: '#23282a',
+            gain: '#35d08a',
+            gainBar: '#1f5e45',
+            loss: '#f06161',
+            lossBar: '#663434'
           }
         }
       }
     };
   </script>
+  <style>
+    body {
+      background-color: #090b0c;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tab-active {
+      color: #ffffff;
+      border-bottom: 2px solid #35d08a;
+    }
+    .tab-inactive {
+      color: #7c878a;
+      border-bottom: 2px solid transparent;
+    }
+  </style>
 </head>
-<body class="bg-surface text-slate-100 min-h-screen antialiased">
-  <div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
-    <!-- Header -->
-    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border pb-4">
-      <div>
-        <h1 class="text-2xl font-bold tracking-tight text-white">TradeLog</h1>
-        <p class="text-sm text-slate-400">Trading journal, thesis notes, and interactive PnL breakdown</p>
+<body class="text-slate-100 min-h-screen pb-24">
+  <div class="max-w-md mx-auto min-h-screen flex flex-col">
+    <!-- Top App Header -->
+    <header class="sticky top-0 z-30 bg-bg/95 backdrop-blur border-b border-line/70">
+      <div class="flex items-center justify-between px-4 pt-3 pb-2">
+        <span class="text-sm font-semibold text-white tracking-tight">TradeLog</span>
+        <h1 class="text-base font-bold text-white tracking-tight">Account details</h1>
+        <button id="openModalBtn" class="px-2.5 py-1 rounded-lg bg-gain text-black font-bold text-xs active:scale-95 transition">
+          + Log
+        </button>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="openModalBtn" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition">
-          + Log Trade
+
+      <!-- DETAILS / INSIGHTS Tabs -->
+      <div class="grid grid-cols-2 text-center mt-1">
+        <button data-tab="details" class="tab-btn tab-inactive py-2.5 text-[11px] font-bold tracking-widest uppercase transition">
+          Details
         </button>
-        <input type="file" id="csvFileInput" accept=".csv,text/csv" class="hidden" />
-        <button id="importCsvBtn" class="px-3 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm transition">
-          Import Robinhood CSV
-        </button>
-        <button id="resetDemoBtn" class="px-3 py-2 rounded-lg bg-card hover:bg-slate-800 border border-border text-slate-300 text-sm transition">
-          Reset Sample
+        <button data-tab="insights" class="tab-btn tab-active py-2.5 text-[11px] font-bold tracking-widest uppercase transition">
+          Insights
         </button>
       </div>
     </header>
 
-    <!-- KPI Cards -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-card border border-border rounded-xl p-4">
-        <div class="text-xs uppercase tracking-wider text-slate-400">Net PnL</div>
-        <div id="kpiPnl" class="text-2xl font-bold mt-1 text-emerald-400">$0.00</div>
-      </div>
-      <div class="bg-card border border-border rounded-xl p-4">
-        <div class="text-xs uppercase tracking-wider text-slate-400">Win Rate</div>
-        <div id="kpiWinRate" class="text-2xl font-bold mt-1 text-white">0%</div>
-      </div>
-      <div class="bg-card border border-border rounded-xl p-4">
-        <div class="text-xs uppercase tracking-wider text-slate-400">Total Trades</div>
-        <div id="kpiCount" class="text-2xl font-bold mt-1 text-white">0</div>
-      </div>
-      <div class="bg-card border border-border rounded-xl p-4">
-        <div class="text-xs uppercase tracking-wider text-slate-400">Avg Trade</div>
-        <div id="kpiAvg" class="text-2xl font-bold mt-1 text-slate-200">$0.00</div>
-      </div>
-    </section>
+    <!-- Main Content -->
+    <main class="px-3.5 py-4 space-y-3.5 flex-1">
+      <!-- ==================== INSIGHTS TAB ==================== -->
+      <div id="tab-insights" class="space-y-3.5">
+        <!-- PERFORMANCE Card -->
+        <section class="bg-card border border-line rounded-2xl p-4">
+          <div class="flex items-center gap-2 mb-3.5">
+            <span class="text-xs font-bold tracking-widest text-slate-400 uppercase">Performance</span>
+          </div>
+          <div class="grid grid-cols-2 gap-y-4 gap-x-4">
+            <div>
+              <div class="text-xs text-slate-400">Total P&amp;L</div>
+              <div id="kpiPnl" class="text-xl font-extrabold mt-0.5 text-gain">$0</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-400">Win Rate</div>
+              <div id="kpiWinRate" class="text-xl font-extrabold mt-0.5 text-white">0.0%</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-400">Trading Days</div>
+              <div id="kpiDays" class="text-xl font-extrabold mt-0.5 text-white">0</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-400">Total Trades</div>
+              <div id="kpiTrades" class="text-xl font-extrabold mt-0.5 text-white">0</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-400">Best Day</div>
+              <div id="kpiBestDay" class="text-xl font-extrabold mt-0.5 text-gain">$0</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-400">Worst Day</div>
+              <div id="kpiWorstDay" class="text-xl font-extrabold mt-0.5 text-loss">$0</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-400">Avg / Day</div>
+              <div id="kpiAvgDay" class="text-xl font-extrabold mt-0.5 text-gain">$0</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-400">Streak</div>
+              <div id="kpiStreak" class="text-xl font-extrabold mt-0.5 text-white">—</div>
+            </div>
+          </div>
+        </section>
 
-    <!-- Chart Section -->
-    <section class="bg-card border border-border rounded-xl p-4 sm:p-6 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- DAY OF WEEK Card -->
+        <section class="bg-card border border-line rounded-2xl p-4">
+          <div class="flex items-center gap-2 mb-3.5">
+            <span class="text-xs font-bold tracking-widest text-slate-400 uppercase">Day of Week</span>
+          </div>
+          <div id="dowContainer" class="space-y-3"></div>
+        </section>
+
+        <!-- SYMBOLS Card -->
+        <section class="bg-card border border-line rounded-2xl p-4 space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold tracking-widest text-slate-400 uppercase">Symbols</span>
+          </div>
+          <!-- Compact pills -->
+          <div id="symbolPills" class="flex flex-wrap gap-2"></div>
+          <!-- Detail cards -->
+          <div id="symbolCards" class="grid grid-cols-2 gap-2.5"></div>
+        </section>
+
+        <!-- DAILY LOG Card -->
+        <section class="bg-card border border-line rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold tracking-widest text-slate-400 uppercase">Daily Log</span>
+            <span class="text-[11px] text-slate-500">Tap a day for notes</span>
+          </div>
+          <div id="dailyLogList" class="divide-y divide-line/80"></div>
+        </section>
+      </div>
+
+      <!-- ==================== DETAILS TAB (Journal / CSV / Actions) ==================== -->
+      <div id="tab-details" class="hidden space-y-3.5">
+        <!-- Quick Actions -->
+        <section class="bg-card border border-line rounded-2xl p-4 space-y-3">
+          <div class="text-xs font-bold tracking-widest text-slate-400 uppercase">Actions &amp; Data</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="openModalBtn2" class="py-2.5 px-3 rounded-xl bg-gain text-black font-bold text-xs">
+              + Log Trade
+            </button>
+            <input type="file" id="csvFileInput" accept=".csv,text/csv" class="hidden" />
+            <button id="importCsvBtn" class="py-2.5 px-3 rounded-xl bg-surface border border-line text-sky-400 font-bold text-xs">
+              Import Robinhood CSV
+            </button>
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-[11px] text-slate-500">Auto-saved locally on this device</span>
+            <button id="resetDemoBtn" class="text-[11px] text-slate-400 hover:text-white underline">
+              Reset Sample
+            </button>
+          </div>
+        </section>
+
+        <!-- Full Trade Journal List (What I Did & Why) -->
+        <section class="bg-card border border-line rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold tracking-widest text-slate-400 uppercase">All Logged Trades</span>
+            <input id="searchInput" type="text" placeholder="Filter symbol..." class="bg-surface border border-line rounded-lg px-2.5 py-1 text-xs text-white w-32 focus:outline-none focus:border-gain" />
+          </div>
+          <div id="tradeList" class="space-y-2.5"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Day Drill-Down Modal (Shows all trades & thesis notes for a tapped day) -->
+  <div id="dayModal" class="fixed inset-0 bg-black/80 hidden items-end sm:items-center justify-center z-50">
+    <div class="bg-card border-t sm:border border-line rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[82vh] flex flex-col">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-line">
         <div>
-          <h2 class="text-lg font-semibold text-white">PnL Performance</h2>
-          <p class="text-xs text-slate-400">Grouped by day, week, or month (stored locally in Safari)</p>
+          <h3 id="dayModalTitle" class="text-base font-bold text-white">Day Trades</h3>
+          <div id="dayModalSub" class="text-xs text-slate-400 mt-0.5"></div>
         </div>
-        <div class="inline-flex rounded-lg bg-surface p-1 border border-border">
-          <button data-range="day" class="range-btn px-3 py-1.5 rounded-md text-xs font-medium bg-slate-800 text-white">Day</button>
-          <button data-range="week" class="range-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-400 hover:text-white">Week</button>
-          <button data-range="month" class="range-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-400 hover:text-white">Month</button>
-        </div>
+        <button id="closeDayModalBtn" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
       </div>
-      <div class="h-64 sm:h-72">
-        <canvas id="pnlChart"></canvas>
-      </div>
-    </section>
-
-    <!-- Trades Table -->
-    <section class="bg-card border border-border rounded-xl overflow-hidden">
-      <div class="px-4 py-3 border-b border-border flex items-center justify-between">
-        <h2 class="text-base font-semibold text-white">Logged Trades & Theses</h2>
-        <span id="storageBadge" class="text-xs text-slate-400">localStorage active</span>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <thead class="bg-surface/60 text-slate-400 text-xs uppercase">
-            <tr>
-              <th class="py-3 px-4">Date</th>
-              <th class="py-3 px-4">Symbol</th>
-              <th class="py-3 px-4">Side</th>
-              <th class="py-3 px-4">PnL</th>
-              <th class="py-3 px-4">Thesis ("Why I took it")</th>
-              <th class="py-3 px-4 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody id="tradeTableBody" class="divide-y divide-border"></tbody>
-        </table>
-      </div>
-    </section>
+      <div id="dayModalBody" class="p-4 space-y-2.5 overflow-y-auto"></div>
+    </div>
   </div>
 
   <!-- Log Trade Modal -->
-  <div id="tradeModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
-    <div class="bg-card border border-border rounded-2xl w-full max-w-md p-5 space-y-4">
+  <div id="tradeModal" class="fixed inset-0 bg-black/80 hidden items-end sm:items-center justify-center z-50">
+    <div class="bg-card border-t sm:border border-line rounded-t-3xl sm:rounded-2xl w-full max-w-md p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-lg font-semibold text-white">Log Trade</h3>
-        <button id="closeModalBtn" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+        <h3 class="text-base font-bold text-white">Log Trade</h3>
+        <button id="closeModalBtn" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
       </div>
       <form id="tradeForm" class="space-y-3">
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Date</label>
-            <input type="date" id="tradeDate" required class="w-full rounded-lg bg-surface border border-border px-3 py-2 text-sm text-white" />
+            <label class="block text-[11px] text-slate-400 mb-1">Date</label>
+            <input type="date" id="tradeDate" required class="w-full rounded-xl bg-surface border border-line px-3 py-2 text-sm text-white" />
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Symbol</label>
-            <input type="text" id="tradeSymbol" placeholder="NQ / AAPL" required class="w-full rounded-lg bg-surface border border-border px-3 py-2 text-sm text-white uppercase" />
+            <label class="block text-[11px] text-slate-400 mb-1">Symbol</label>
+            <input type="text" id="tradeSymbol" placeholder="ESH7 / MNQH7" required class="w-full rounded-xl bg-surface border border-line px-3 py-2 text-sm text-white uppercase" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Side</label>
-            <select id="tradeSide" class="w-full rounded-lg bg-surface border border-border px-3 py-2 text-sm text-white">
+            <label class="block text-[11px] text-slate-400 mb-1">Side</label>
+            <select id="tradeSide" class="w-full rounded-xl bg-surface border border-line px-3 py-2 text-sm text-white">
               <option value="Long">Long</option>
               <option value="Short">Short</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">PnL ($)</label>
-            <input type="number" step="0.01" id="tradePnl" placeholder="250.00" required class="w-full rounded-lg bg-surface border border-border px-3 py-2 text-sm text-white" />
+            <label class="block text-[11px] text-slate-400 mb-1">Net P&amp;L ($)</label>
+            <input type="number" step="0.01" id="tradePnl" placeholder="250.00" required class="w-full rounded-xl bg-surface border border-line px-3 py-2 text-sm text-white" />
           </div>
         </div>
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Thesis / Setup Notes</label>
-          <textarea id="tradeThesis" rows="3" placeholder="Breakout above VWAP with volume confirmation..." class="w-full rounded-lg bg-surface border border-border px-3 py-2 text-sm text-white"></textarea>
+          <label class="block text-[11px] text-slate-400 mb-1">What I Did &amp; Why (Thesis)</label>
+          <textarea id="tradeThesis" rows="3" placeholder="Breakout above VWAP with volume confirmation..." class="w-full rounded-xl bg-surface border border-line px-3 py-2 text-sm text-white"></textarea>
         </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" id="cancelModalBtn" class="px-4 py-2 rounded-lg bg-surface border border-border text-sm text-slate-300">Cancel</button>
-          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm">Save Trade</button>
+        <div class="flex gap-2 pt-1">
+          <button type="button" id="cancelModalBtn" class="flex-1 py-2.5 rounded-xl bg-surface border border-line text-sm text-slate-300 font-semibold">Cancel</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-gain text-black font-bold text-sm">Save Trade</button>
         </div>
       </form>
     </div>
@@ -151,15 +231,15 @@
   <script>
     const STORAGE_KEY = 'tradelog_entries_v1';
     const SAMPLE_TRADES = [
-      { id: crypto.randomUUID(), date: '2026-12-14', symbol: 'SPY', side: 'Long', pnl: 320, thesis: 'Opening range reclaim with strong breadth.' },
-      { id: crypto.randomUUID(), date: '2026-12-15', symbol: 'NVDA', side: 'Short', pnl: -140, thesis: 'Failed resistance retest; stopped out cleanly.' },
-      { id: crypto.randomUUID(), date: '2026-12-17', symbol: 'QQQ', side: 'Long', pnl: 510, thesis: 'Higher low above prior session VWAP.' },
-      { id: crypto.randomUUID(), date: '2026-12-18', symbol: 'TSLA', side: 'Long', pnl: 190, thesis: 'Trend continuation after consolidation.' }
+      { id: crypto.randomUUID(), date: '2026-12-17', symbol: 'ESH7', side: 'Long', pnl: 640, thesis: 'Reclaimed opening range low and held VWAP on bounce.' },
+      { id: crypto.randomUUID(), date: '2026-12-17', symbol: 'MNQH7', side: 'Long', pnl: 361, thesis: 'Followed ES momentum into afternoon high.' },
+      { id: crypto.randomUUID(), date: '2026-12-18', symbol: 'ESH7', side: 'Long', pnl: 608, thesis: 'Flag breakout with clean risk under prior candle.' },
+      { id: crypto.randomUUID(), date: '2026-12-18', symbol: 'MNQH7', side: 'Short', pnl: 294, thesis: 'Scalped rejection off pre-market resistance.' },
+      { id: crypto.randomUUID(), date: '2026-12-21', symbol: 'ESH7', side: 'Long', pnl: -490, thesis: 'Entered too early before confirmation; cut at stop.' },
+      { id: crypto.randomUUID(), date: '2026-12-21', symbol: 'MNQH7', side: 'Short', pnl: -316, thesis: 'Chopped out during midday range; stopped overtrading.' }
     ];
 
     let trades = loadTrades();
-    let currentRange = 'day';
-    let chart;
 
     function loadTrades() {
       try {
@@ -176,103 +256,19 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(trades));
     }
 
-    function formatMoney(val) {
-      const sign = val < 0 ? '-' : '';
-      return `${sign}$${Math.abs(val).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    function formatSignedWhole(val) {
+      const rounded = Math.round(val);
+      const abs = Math.abs(rounded).toLocaleString();
+      if (rounded > 0) return `+$${abs}`;
+      if (rounded < 0) return `-$${abs}`;
+      return '$0';
     }
 
-    function getBucketKey(dateStr, range) {
-      const d = new Date(dateStr + 'T00:00:00');
-      if (range === 'month') {
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      }
-      if (range === 'week') {
-        const copy = new Date(d);
-        const day = copy.getDay();
-        const diff = copy.getDate() - day + (day === 0 ? -6 : 1);
-        copy.setDate(diff);
-        return copy.toISOString().slice(0, 10);
-      }
-      return dateStr;
-    }
-
-    function renderKPIs() {
-      const totalPnl = trades.reduce((sum, t) => sum + Number(t.pnl || 0), 0);
-      const wins = trades.filter(t => Number(t.pnl) > 0).length;
-      const winRate = trades.length ? Math.round((wins / trades.length) * 100) : 0;
-      const avg = trades.length ? totalPnl / trades.length : 0;
-
-      const pnlEl = document.getElementById('kpiPnl');
-      pnlEl.textContent = formatMoney(totalPnl);
-      pnlEl.className = `text-2xl font-bold mt-1 ${totalPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-
-      document.getElementById('kpiWinRate').textContent = `${winRate}%`;
-      document.getElementById('kpiCount').textContent = String(trades.length);
-
-      const avgEl = document.getElementById('kpiAvg');
-      avgEl.textContent = formatMoney(avg);
-      avgEl.className = `text-2xl font-bold mt-1 ${avg >= 0 ? 'text-emerald-300' : 'text-rose-300'}`;
-    }
-
-    function renderChart() {
-      const grouped = new Map();
-      const sorted = [...trades].sort((a, b) => a.date.localeCompare(b.date));
-      for (const t of sorted) {
-        const key = getBucketKey(t.date, currentRange);
-        grouped.set(key, (grouped.get(key) || 0) + Number(t.pnl || 0));
-      }
-
-      const labels = [...grouped.keys()];
-      const values = [...grouped.values()];
-      const colors = values.map(v => v >= 0 ? 'rgba(16, 185, 129, 0.8)' : 'rgba(244, 63, 94, 0.8)');
-
-      const ctx = document.getElementById('pnlChart').getContext('2d');
-      if (chart) chart.destroy();
-      chart = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels,
-          datasets: [{
-            label: `PnL (${currentRange})`,
-            data: values,
-            backgroundColor: colors,
-            borderRadius: 6
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } },
-            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } }
-          }
-        }
-      });
-    }
-
-    function renderTable() {
-      const tbody = document.getElementById('tradeTableBody');
-      const sorted = [...trades].sort((a, b) => b.date.localeCompare(a.date));
-      if (!sorted.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="py-6 px-4 text-center text-slate-400">No trades logged yet.</td></tr>';
-        return;
-      }
-      tbody.innerHTML = sorted.map(t => {
-        const positive = Number(t.pnl) >= 0;
-        return `
-          <tr class="hover:bg-surface/40">
-            <td class="py-3 px-4 whitespace-nowrap text-slate-300">${t.date}</td>
-            <td class="py-3 px-4 font-semibold text-white">${escapeHtml(t.symbol)}</td>
-            <td class="py-3 px-4 text-slate-300">${escapeHtml(t.side)}</td>
-            <td class="py-3 px-4 font-semibold ${positive ? 'text-emerald-400' : 'text-rose-400'}">${formatMoney(Number(t.pnl))}</td>
-            <td class="py-3 px-4 text-slate-300 max-w-md">${escapeHtml(t.thesis || '')}</td>
-            <td class="py-3 px-4 text-right">
-              <button onclick="deleteTrade('${t.id}')" class="text-xs text-rose-400 hover:text-rose-300">Delete</button>
-            </td>
-          </tr>
-        `;
-      }).join('');
+    function formatSignedExact(val) {
+      const abs = Math.abs(val).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (val > 0) return `+$${abs}`;
+      if (val < 0) return `-$${abs}`;
+      return '$0.00';
     }
 
     function escapeHtml(str) {
@@ -283,17 +279,309 @@
         .replace(/"/g, '&quot;');
     }
 
+    function getDayBuckets() {
+      const map = new Map();
+      for (const t of trades) {
+        if (!map.has(t.date)) map.set(t.date, []);
+        map.get(t.date).push(t);
+      }
+      return map;
+    }
+
+    function renderPerformance(dayMap) {
+      const totalPnl = trades.reduce((s, t) => s + Number(t.pnl || 0), 0);
+      const wins = trades.filter(t => Number(t.pnl) > 0).length;
+      const winRate = trades.length ? ((wins / trades.length) * 100).toFixed(1) : '0.0';
+      const dayTotals = [...dayMap.entries()]
+        .map(([date, list]) => ({ date, pnl: list.reduce((s, t) => s + Number(t.pnl || 0), 0) }))
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      const tradingDays = dayTotals.length;
+      const bestDay = tradingDays ? Math.max(...dayTotals.map(d => d.pnl)) : 0;
+      const worstDay = tradingDays ? Math.min(...dayTotals.map(d => d.pnl)) : 0;
+      const avgDay = tradingDays ? totalPnl / tradingDays : 0;
+
+      // Current winning/losing day streak
+      let streakText = '—';
+      if (dayTotals.length) {
+        const last = dayTotals[dayTotals.length - 1].pnl;
+        if (last !== 0) {
+          const isWin = last > 0;
+          let count = 0;
+          for (let i = dayTotals.length - 1; i >= 0; i--) {
+            if ((isWin && dayTotals[i].pnl > 0) || (!isWin && dayTotals[i].pnl < 0)) count++;
+            else break;
+          }
+          streakText = `${count}${isWin ? 'W' : 'L'}`;
+        }
+      }
+
+      const pnlEl = document.getElementById('kpiPnl');
+      pnlEl.textContent = formatSignedWhole(totalPnl);
+      pnlEl.className = `text-xl font-extrabold mt-0.5 ${totalPnl >= 0 ? 'text-gain' : 'text-loss'}`;
+
+      document.getElementById('kpiWinRate').textContent = `${winRate}%`;
+      document.getElementById('kpiDays').textContent = String(tradingDays);
+      document.getElementById('kpiTrades').textContent = String(trades.length);
+
+      const bestEl = document.getElementById('kpiBestDay');
+      bestEl.textContent = formatSignedWhole(bestDay);
+      bestEl.className = `text-xl font-extrabold mt-0.5 ${bestDay >= 0 ? 'text-gain' : 'text-loss'}`;
+
+      const worstEl = document.getElementById('kpiWorstDay');
+      worstEl.textContent = formatSignedWhole(worstDay);
+      worstEl.className = `text-xl font-extrabold mt-0.5 ${worstDay < 0 ? 'text-loss' : 'text-gain'}`;
+
+      const avgEl = document.getElementById('kpiAvgDay');
+      avgEl.textContent = formatSignedWhole(avgDay);
+      avgEl.className = `text-xl font-extrabold mt-0.5 ${avgDay >= 0 ? 'text-gain' : 'text-loss'}`;
+
+      const streakEl = document.getElementById('kpiStreak');
+      streakEl.textContent = streakText;
+      streakEl.className = `text-xl font-extrabold mt-0.5 ${streakText.endsWith('W') ? 'text-gain' : streakText.endsWith('L') ? 'text-loss' : 'text-white'}`;
+    }
+
+    function renderDayOfWeek() {
+      const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const order = [1, 2, 3, 4, 5, 0, 6]; // Mon-Fri first
+      const totals = new Map();
+      for (const t of trades) {
+        const d = new Date(t.date + 'T00:00:00');
+        const idx = d.getDay();
+        totals.set(idx, (totals.get(idx) || 0) + Number(t.pnl || 0));
+      }
+
+      const activeDays = order.filter(i => totals.has(i));
+      const container = document.getElementById('dowContainer');
+      if (!activeDays.length) {
+        container.innerHTML = '<div class="text-xs text-slate-500">No trades yet.</div>';
+        return;
+      }
+
+      const maxAbs = Math.max(...activeDays.map(i => Math.abs(totals.get(i))), 1);
+      container.innerHTML = activeDays.map(i => {
+        const val = totals.get(i);
+        const pct = Math.max(8, Math.round((Math.abs(val) / maxAbs) * 100));
+        const pos = val >= 0;
+        return `
+          <div class="flex items-center gap-3">
+            <span class="w-9 text-xs font-medium text-slate-400">${names[i]}</span>
+            <div class="flex-1 h-4 bg-surface/60 rounded overflow-hidden">
+              <div class="h-full rounded ${pos ? 'bg-gainBar' : 'bg-lossBar'}" style="width:${pct}%"></div>
+            </div>
+            <span class="w-16 text-right text-xs font-bold ${pos ? 'text-gain' : 'text-loss'}">${formatSignedWhole(val)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSymbols() {
+      const map = new Map();
+      for (const t of trades) {
+        const sym = t.symbol.toUpperCase();
+        if (!map.has(sym)) map.set(sym, { pnl: 0, count: 0, wins: 0, days: new Set() });
+        const item = map.get(sym);
+        item.pnl += Number(t.pnl || 0);
+        item.count++;
+        if (Number(t.pnl) > 0) item.wins++;
+        item.days.add(t.date);
+      }
+
+      const sorted = [...map.entries()].sort((a, b) => b[1].pnl - a[1].pnl);
+      const pillsEl = document.getElementById('symbolPills');
+      const cardsEl = document.getElementById('symbolCards');
+
+      if (!sorted.length) {
+        pillsEl.innerHTML = '';
+        cardsEl.innerHTML = '<div class="col-span-2 text-xs text-slate-500">No symbols logged yet.</div>';
+        return;
+      }
+
+      pillsEl.innerHTML = sorted.map(([sym, s]) => `
+        <div class="bg-surface border border-line rounded-xl px-3.5 py-2 text-center min-w-[92px]">
+          <div class="text-xs font-bold text-white">${escapeHtml(sym)}</div>
+          <div class="text-xs font-bold mt-0.5 ${s.pnl >= 0 ? 'text-gain' : 'text-loss'}">${formatSignedWhole(s.pnl)}</div>
+        </div>
+      `).join('');
+
+      cardsEl.innerHTML = sorted.map(([sym, s]) => {
+        const wr = s.count ? Math.round((s.wins / s.count) * 100) : 0;
+        return `
+          <div class="bg-surface/60 border border-line rounded-xl p-3.5">
+            <div class="text-sm font-bold text-white">${escapeHtml(sym)}</div>
+            <div class="text-base font-extrabold mt-0.5 ${s.pnl >= 0 ? 'text-gain' : 'text-loss'}">${formatSignedWhole(s.pnl)}</div>
+            <div class="text-[11px] text-slate-400 mt-1">${s.count} trades · ${wr}% win · ${s.days.size}d</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDailyLog(dayMap) {
+      const container = document.getElementById('dailyLogList');
+      const sortedDates = [...dayMap.keys()].sort((a, b) => b.localeCompare(a));
+      if (!sortedDates.length) {
+        container.innerHTML = '<div class="py-4 text-xs text-slate-500">No daily entries yet.</div>';
+        return;
+      }
+
+      container.innerHTML = sortedDates.map(date => {
+        const list = dayMap.get(date);
+        const pnl = list.reduce((s, t) => s + Number(t.pnl || 0), 0);
+        const pos = pnl >= 0;
+        const d = new Date(date + 'T00:00:00');
+        const dow = d.toLocaleDateString(undefined, { weekday: 'short' });
+        const monDay = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+        const syms = [...new Set(list.map(t => t.symbol.toUpperCase()))].join(' · ');
+
+        return `
+          <button onclick="openDayModal('${date}')" class="w-full flex items-center justify-between py-3.5 text-left active:bg-surface/40 transition">
+            <div class="flex items-center gap-3">
+              <div class="w-12 text-center">
+                <div class="text-[11px] text-slate-400">${dow}</div>
+                <div class="text-xs font-bold text-slate-200">${monDay}</div>
+              </div>
+              <span class="w-2.5 h-2.5 rounded-full ${pos ? 'bg-gain' : 'bg-loss'} shrink-0"></span>
+              <div>
+                <div class="text-sm font-extrabold ${pos ? 'text-gain' : 'text-loss'}">${formatSignedWhole(pnl)}</div>
+                <div class="text-[11px] text-slate-400">${escapeHtml(syms)}</div>
+              </div>
+            </div>
+            <div class="text-xs text-slate-400">${list.length} trade${list.length === 1 ? '' : 's'}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderDetailsList() {
+      const q = (document.getElementById('searchInput').value || '').trim().toUpperCase();
+      const sorted = [...trades]
+        .filter(t => !q || t.symbol.toUpperCase().includes(q) || (t.thesis || '').toUpperCase().includes(q))
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const container = document.getElementById('tradeList');
+      if (!sorted.length) {
+        container.innerHTML = '<div class="text-xs text-slate-500 text-center py-4">No matching trades.</div>';
+        return;
+      }
+
+      container.innerHTML = sorted.map(t => {
+        const pos = Number(t.pnl) >= 0;
+        return `
+          <div class="bg-surface/70 border border-line rounded-xl p-3.5 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-bold text-white">${escapeHtml(t.symbol)}</span>
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-card border border-line text-slate-300">${escapeHtml(t.side)}</span>
+                <span class="text-[11px] text-slate-500">${t.date}</span>
+              </div>
+              <span class="text-sm font-extrabold ${pos ? 'text-gain' : 'text-loss'}">${formatSignedExact(Number(t.pnl))}</span>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(t.thesis || 'No notes added.')}</p>
+            <div class="flex justify-end pt-1">
+              <button onclick="deleteTrade('${t.id}')" class="text-[11px] text-loss hover:underline">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      const dayMap = getDayBuckets();
+      renderPerformance(dayMap);
+      renderDayOfWeek();
+      renderSymbols();
+      renderDailyLog(dayMap);
+      renderDetailsList();
+    }
+
     function deleteTrade(id) {
       trades = trades.filter(t => t.id !== id);
       saveTrades();
       renderAll();
     }
 
-    function renderAll() {
-      renderKPIs();
-      renderChart();
-      renderTable();
+    // Day Drill-Down Modal
+    function openDayModal(date) {
+      const list = trades.filter(t => t.date === date);
+      const total = list.reduce((s, t) => s + Number(t.pnl || 0), 0);
+      const d = new Date(date + 'T00:00:00');
+      document.getElementById('dayModalTitle').textContent = d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+      document.getElementById('dayModalSub').innerHTML = `<span class="${total >= 0 ? 'text-gain' : 'text-loss'} font-bold">${formatSignedExact(total)}</span> · ${list.length} trade${list.length === 1 ? '' : 's'}`;
+      document.getElementById('dayModalBody').innerHTML = list.map(t => `
+        <div class="bg-surface border border-line rounded-xl p-3 space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-bold text-white">${escapeHtml(t.symbol)} <span class="text-xs font-normal text-slate-400">(${escapeHtml(t.side)})</span></span>
+            <span class="text-sm font-extrabold ${Number(t.pnl) >= 0 ? 'text-gain' : 'text-loss'}">${formatSignedExact(Number(t.pnl))}</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(t.thesis || 'No notes recorded.')}</p>
+        </div>
+      `).join('');
+
+      const modal = document.getElementById('dayModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
     }
+
+    document.getElementById('closeDayModalBtn').addEventListener('click', () => {
+      const modal = document.getElementById('dayModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.remove('tab-active');
+          b.classList.add('tab-inactive');
+        });
+        btn.classList.remove('tab-inactive');
+        btn.classList.add('tab-active');
+        document.getElementById('tab-insights').classList.toggle('hidden', target !== 'insights');
+        document.getElementById('tab-details').classList.toggle('hidden', target !== 'details');
+      });
+    });
+
+    // Log Trade Modal
+    const tradeModal = document.getElementById('tradeModal');
+    const openTradeModal = () => {
+      document.getElementById('tradeDate').value = new Date().toISOString().slice(0, 10);
+      tradeModal.classList.remove('hidden');
+      tradeModal.classList.add('flex');
+    };
+    const closeTradeModal = () => {
+      tradeModal.classList.add('hidden');
+      tradeModal.classList.remove('flex');
+    };
+
+    document.getElementById('openModalBtn').addEventListener('click', openTradeModal);
+    document.getElementById('openModalBtn2').addEventListener('click', openTradeModal);
+    document.getElementById('closeModalBtn').addEventListener('click', closeTradeModal);
+    document.getElementById('cancelModalBtn').addEventListener('click', closeTradeModal);
+
+    document.getElementById('tradeForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      trades.push({
+        id: crypto.randomUUID(),
+        date: document.getElementById('tradeDate').value,
+        symbol: document.getElementById('tradeSymbol').value.trim().toUpperCase(),
+        side: document.getElementById('tradeSide').value,
+        pnl: Number(document.getElementById('tradePnl').value),
+        thesis: document.getElementById('tradeThesis').value.trim()
+      });
+      saveTrades();
+      renderAll();
+      e.target.reset();
+      closeTradeModal();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', renderDetailsList);
+    document.getElementById('resetDemoBtn').addEventListener('click', () => {
+      trades = [...SAMPLE_TRADES];
+      saveTrades();
+      renderAll();
+    });
 
     // --- Robinhood CSV Round-Trip Matcher (FIFO) ---
     function parseCsvLine(line) {
@@ -353,9 +641,7 @@
           const cols = parseCsvLine(lines[r]);
           const code = (cols[iCode] || '').toUpperCase().trim();
           const symbol = (cols[iSymbol] || '').toUpperCase().trim();
-          if (!symbol) continue;
-
-          if (!['BUY', 'SELL', 'BTO', 'STC', 'STO', 'BTC'].includes(code)) continue;
+          if (!symbol || !['BUY', 'SELL', 'BTO', 'STC', 'STO', 'BTC'].includes(code)) continue;
 
           const date = toIsoDate(cols[iDate]);
           const desc = (cols[iDesc] || '').trim();
@@ -363,26 +649,19 @@
           if (qty === 0) continue;
 
           const rawAmt = parseMoney(cols[iAmt]);
-          const unitPrice = iPrice >= 0 && cols[iPrice]
-            ? Math.abs(parseMoney(cols[iPrice]))
-            : Math.abs(rawAmt / qty);
-
-          // Derive exact cash flow per unit (handles options 100x multipliers automatically)
+          const unitPrice = iPrice >= 0 && cols[iPrice] ? Math.abs(parseMoney(cols[iPrice])) : Math.abs(rawAmt / qty);
           const totalCash = rawAmt !== 0 ? Math.abs(rawAmt) : unitPrice * qty;
           const cashPerUnit = totalCash / qty;
 
-          // Group options separately by their contract description if available
           const key = (code === 'BTO' || code === 'STC' || code === 'STO' || code === 'BTC') && desc
-            ? `${symbol} | ${desc}`
-            : symbol;
+            ? `${symbol} | ${desc}` : symbol;
 
           rawEvents.push({ key, symbol, date, code, qty, cashPerUnit, desc, origIdx: r });
         }
 
-        // Sort chronologically (oldest first) for accurate FIFO matching
         rawEvents.sort((a, b) => a.date.localeCompare(b.date) || b.origIdx - a.origIdx);
 
-        const openLots = new Map(); // key -> array of { date, qty, cashPerUnit, isLong }
+        const openLots = new Map();
         let matchedCount = 0;
 
         for (const ev of rawEvents) {
@@ -406,15 +685,7 @@
               const lot = queue[0];
               if (matchedQty === 0) firstOpenDate = lot.date;
               const fill = Math.min(remaining, lot.qty);
-
-              if (lot.isLong) {
-                // Long PnL: (Exit Cash - Entry Cash)
-                tradePnl += (ev.cashPerUnit - lot.cashPerUnit) * fill;
-              } else {
-                // Short PnL: (Entry Cash - Exit Cash)
-                tradePnl += (lot.cashPerUnit - ev.cashPerUnit) * fill;
-              }
-
+              tradePnl += (lot.isLong ? (ev.cashPerUnit - lot.cashPerUnit) : (lot.cashPerUnit - ev.cashPerUnit)) * fill;
               lot.qty -= fill;
               remaining -= fill;
               matchedQty += fill;
@@ -438,9 +709,7 @@
         }
 
         let openLotsCount = 0;
-        for (const q of openLots.values()) {
-          if (q.length > 0) openLotsCount += q.length;
-        }
+        for (const q of openLots.values()) if (q.length > 0) openLotsCount += q.length;
 
         saveTrades();
         renderAll();
@@ -448,55 +717,6 @@
         alert(`Imported ${matchedCount} closed round-trip trade(s). (${openLotsCount} open lot(s) left unmatched.)`);
       };
       reader.readAsText(file);
-    });
-
-    // Modal controls
-    const modal = document.getElementById('tradeModal');
-    const openModal = () => {
-      document.getElementById('tradeDate').value = new Date().toISOString().slice(0, 10);
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    };
-    const closeModal = () => {
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    };
-
-    document.getElementById('openModalBtn').addEventListener('click', openModal);
-    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
-    document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
-
-    document.getElementById('tradeForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      trades.push({
-        id: crypto.randomUUID(),
-        date: document.getElementById('tradeDate').value,
-        symbol: document.getElementById('tradeSymbol').value.trim().toUpperCase(),
-        side: document.getElementById('tradeSide').value,
-        pnl: Number(document.getElementById('tradePnl').value),
-        thesis: document.getElementById('tradeThesis').value.trim()
-      });
-      saveTrades();
-      renderAll();
-      e.target.reset();
-      closeModal();
-    });
-
-    document.getElementById('resetDemoBtn').addEventListener('click', () => {
-      trades = [...SAMPLE_TRADES];
-      saveTrades();
-      renderAll();
-    });
-
-    document.querySelectorAll('.range-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        currentRange = btn.dataset.range;
-        document.querySelectorAll('.range-btn').forEach(b => {
-          b.className = 'range-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-400 hover:text-white';
-        });
-        btn.className = 'range-btn px-3 py-1.5 rounded-md text-xs font-medium bg-slate-800 text-white';
-        renderChart();
-      });
     });
 
     renderAll();
